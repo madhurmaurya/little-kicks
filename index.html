@@ -16,6 +16,15 @@
 </head>
 <body>
   <div class="blobs" aria-hidden="true"><span></span><span></span><span></span></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="s-heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></symbol>
+    <symbol id="s-star" viewBox="0 0 24 24"><path d="M12 2Q13.5 10.5 22 12Q13.5 13.5 12 22Q10.5 13.5 2 12Q10.5 10.5 12 2Z"/></symbol>
+    <symbol id="s-cloud" viewBox="0 0 24 24"><path d="M6.5 19a4.5 4.5 0 0 1-.4-8.98A6 6 0 0 1 17.6 8.6 4.75 4.75 0 0 1 18 18.98V19z"/></symbol>
+  </svg>
+  <div class="floaties" aria-hidden="true">
+    <i><svg><use href="#s-heart"/></svg></i><i><svg><use href="#s-star"/></svg></i><i><svg><use href="#s-cloud"/></svg></i><i><svg><use href="#s-heart"/></svg></i>
+    <i><svg><use href="#s-star"/></svg></i><i><svg><use href="#s-cloud"/></svg></i><i><svg><use href="#s-heart"/></svg></i><i><svg><use href="#s-star"/></svg></i>
+  </div>
 
   <div class="app">
     <header class="topbar">
@@ -35,7 +44,7 @@
           <div class="kick-wrap" id="kickWrap">
             <button id="kickBtn" class="kick-btn" aria-label="Log a movement">
               <svg viewBox="0 0 200 200" aria-hidden="true">
-                <g class="baby">
+                <g class="baby-sway"><g class="baby">
                   <circle cx="42" cy="110" r="13" fill="#FFD3B0"/>
                   <circle cx="158" cy="110" r="13" fill="#FFD3B0"/>
                   <circle cx="100" cy="106" r="62" fill="#FFE2C6"/>
@@ -51,7 +60,7 @@
                   <ellipse cx="134" cy="124" rx="11" ry="7" fill="#FF9AA2" opacity=".6"/>
                   <path class="mouth" d="M92 131q8 7 16 0" fill="none" stroke="#5B3A29" stroke-width="4.5" stroke-linecap="round"/>
                   <ellipse class="mouth-o" cx="100" cy="135" rx="6" ry="7" fill="#B5524F"/>
-                </g>
+                </g></g>
                 <text class="zz z1" x="150" y="64">z</text>
                 <text class="zz z2" x="166" y="44">z</text>
               </svg>

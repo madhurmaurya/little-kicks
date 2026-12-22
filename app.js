@@ -186,7 +186,7 @@
   /* ---------- effects ---------- */
   function kickFx() {
     const btn = $('#kickBtn'), wrap = $('#kickWrap');
-    btn.classList.remove('boop'); void btn.offsetWidth; btn.classList.add('boop');
+    btn.classList.remove('boop', ...TYPES.map(t => 'r-' + t.id)); void btn.offsetWidth; btn.classList.add('boop', 'r-' + state.ui.type);
     if (state.settings.vibrate && navigator.vibrate) navigator.vibrate(state.ui.type === 'strongkick' ? [35, 40, 35] : 25);
     if (reduceMotion.matches) return;
     const ripple = document.createElement('span');
@@ -218,7 +218,7 @@
     const parts = Array.from({ length: 150 }, () => ({
       x: W / 2, y: H * 0.42, vx: (Math.random() - 0.5) * 14, vy: -4 - Math.random() * 13,
       s: 5 + Math.random() * 6, c: colors[(Math.random() * colors.length) | 0],
-      r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, rect: Math.random() < 0.6,
+      r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, shape: (Math.random() * 3) | 0,
     }));
     const start = performance.now(), life = 2800;
     c.classList.add('on');
@@ -229,8 +229,15 @@
       for (const p of parts) {
         p.vy += 0.32; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
-        if (p.rect) ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
-        else { ctx.beginPath(); ctx.arc(0, 0, p.s / 2, 0, 7); ctx.fill(); }
+        if (p.shape === 0) ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+        else if (p.shape === 1) { ctx.beginPath(); ctx.arc(0, 0, p.s / 2, 0, 7); ctx.fill(); }
+        else {
+          const s = p.s * 1.3;
+          ctx.beginPath(); ctx.moveTo(0, s * 0.35);
+          ctx.bezierCurveTo(-s * 0.7, -s * 0.15, -s * 0.25, -s * 0.7, 0, -s * 0.25);
+          ctx.bezierCurveTo(s * 0.25, -s * 0.7, s * 0.7, -s * 0.15, 0, s * 0.35);
+          ctx.fill();
+        }
         ctx.restore();
       }
       if (t < life) requestAnimationFrame(frame);

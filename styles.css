@@ -102,7 +102,9 @@ p { line-height: 1.45; }
 .week-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .week-num { font-size: .95rem; }
 .week-num b { font-size: 1.6rem; font-weight: 800; }
-.fruit { font-size: 1.8rem; width: 50px; height: 50px; flex: none; display: grid; place-items: center; background: rgba(255,255,255,.22); border-radius: 50%; animation: bob 3.2s ease-in-out infinite; }
+.fruit { position: relative; font-size: 1.8rem; width: 50px; height: 50px; flex: none; display: grid; place-items: center; background: rgba(255,255,255,.22); border-radius: 50%; animation: bob 3.2s ease-in-out infinite; }
+.fruit::after { content: "✦"; position: absolute; top: -4px; right: -5px; font-size: 13px; color: #FFE08A; animation: twinkle 2.2s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: .2; transform: scale(.6) rotate(0); } 50% { opacity: 1; transform: scale(1.1) rotate(45deg); } }
 @keyframes bob { 50% { transform: translateY(-6px) rotate(6deg); } }
 .progress { height: 7px; border-radius: 99px; background: rgba(255,255,255,.25); margin: 5px 0 6px; overflow: hidden; }
 .progress span { display: block; height: 100%; width: var(--p); background: var(--yellow); border-radius: inherit; animation: fill 1.4s var(--ease); }
@@ -117,23 +119,34 @@ p { line-height: 1.45; }
 
 /* Kick button */
 .tap-zone { display: grid; justify-items: center; padding: 8px 0 0; }
-.kick-wrap { position: relative; width: min(50vw, 220px, 24vh); aspect-ratio: 1; }
+.kick-wrap { position: relative; width: min(50vw, 220px, 24vh); aspect-ratio: 1; animation: breathe 3.6s ease-in-out infinite; }
 .kick-btn {
   position: relative; z-index: 2; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 50%;
   cursor: pointer; touch-action: manipulation; display: grid; place-items: center;
   background: radial-gradient(circle at 35% 28%, #FFF3C4, var(--yellow) 58%, #F5A623);
   box-shadow: 0 22px 40px -18px rgba(245,166,35,.85), inset 0 -12px 22px rgba(0,0,0,.06), 0 0 0 10px color-mix(in srgb, var(--yellow) 22%, transparent);
-  animation: breathe 3.6s ease-in-out infinite;
 }
 .kick-btn svg { width: 82%; height: 82%; overflow: visible; }
-.kick-btn.boop { animation: boop .6s var(--spring), breathe 3.6s ease-in-out .6s infinite; }
+.kick-btn.boop { animation: boop .6s var(--spring); }
 @keyframes breathe { 50% { transform: scale(1.035); } }
 @keyframes boop { 0% { transform: scale(1); } 30% { transform: scale(.86, .82); } 60% { transform: scale(1.08, 1.1); } 100% { transform: scale(1); } }
 
-.baby { transform-box: fill-box; transform-origin: 50% 80%; animation: sway 5s ease-in-out infinite; }
-.boop .baby { animation: jiggle .6s var(--spring), sway 5s ease-in-out .6s infinite; }
+/* idle sway and tap reaction live on separate layers so a repeat tap always replays */
+.baby-sway, .baby { transform-box: fill-box; transform-origin: 50% 80%; }
+.baby-sway { animation: sway 5s ease-in-out infinite; }
+.boop .baby { animation: jiggle .6s var(--spring); }
 @keyframes sway { 50% { transform: rotate(4deg); } }
 @keyframes jiggle { 25% { transform: rotate(-9deg) scale(1.04); } 60% { transform: rotate(7deg); } }
+.r-strongkick .baby { animation: jolt .65s var(--spring); }
+.r-jab .baby { animation: jabShake .5s ease-out; }
+.r-roll .baby { transform-origin: 50% 55%; animation: rollSpin .9s var(--ease); }
+.r-flutter .baby { animation: flutter .7s ease-in-out; }
+.r-hiccup .baby { animation: hiccup .8s ease-out; }
+@keyframes jolt { 20% { transform: translateY(-12px) scale(1.08) rotate(-6deg); } 50% { transform: translateY(4px) scale(.95) rotate(5deg); } 75% { transform: translateY(-3px) rotate(-2deg); } }
+@keyframes jabShake { 20% { transform: translateX(-10px) rotate(-4deg); } 45% { transform: translateX(8px) rotate(3deg); } 70% { transform: translateX(-4px); } }
+@keyframes rollSpin { to { transform: rotate(360deg); } }
+@keyframes flutter { 15%, 55% { transform: rotate(-5deg) scale(1.03); } 35%, 75% { transform: rotate(5deg) scale(1.03); } }
+@keyframes hiccup { 12%, 42%, 72% { transform: translateY(-9px) scale(1.03, .97); } 27%, 57%, 87% { transform: translateY(0) scale(.98, 1.02); } }
 .eyes-open, .mouth-o { opacity: 0; }
 .boop .eyes-open, .boop .mouth-o { animation: show 1s; }
 .boop .eyes-closed, .boop .mouth { animation: hide 1s; }
@@ -183,8 +196,11 @@ p { line-height: 1.45; }
 .tbtn:active { transform: scale(.93); }
 .tbtn.on { border-color: var(--c); }
 .tbtn.hit { animation: tapPop .5s var(--spring); }
+.tbtn.hit .ti { animation: emojiHop .55s var(--spring); }
+.ti { display: inline-block; }
+@keyframes emojiHop { 40% { transform: translateY(-7px) rotate(-14deg) scale(1.25); } 70% { transform: translateY(1px) rotate(6deg) scale(.95); } }
 @keyframes tapPop { 30% { transform: scale(.9); } 65% { transform: scale(1.05); } }
-.type-big .tbtn { gap: 6px; padding: 14px 6px; font-size: .95rem; white-space: nowrap; background: color-mix(in srgb, var(--c) 18%, var(--card)); }
+.type-big .tbtn { gap: 6px; padding: 14px 6px; font-size: .95rem; white-space: nowrap; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 28%, var(--card)), color-mix(in srgb, var(--c) 10%, var(--card))); }
 .type-big .ti { font-size: 1.8rem; }
 .type-small .tbtn { flex-direction: column; gap: 2px; padding: 8px 2px; font-size: .72rem; }
 .type-small .ti { font-size: 1.3rem; }
@@ -396,6 +412,25 @@ textarea { resize: vertical; }
 [data-theme="dark"] #toast button { background: rgba(0,0,0,.08); color: var(--teal-d); }
 #confetti { position: fixed; inset: 0; z-index: 50; width: 100%; height: 100%; pointer-events: none; display: none; }
 #confetti.on { display: block; }
+
+/* Floating background shapes */
+.floaties { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.floaties i { position: absolute; bottom: -40px; width: var(--s, 18px); height: var(--s, 18px); opacity: 0; color: var(--c, var(--coral)); animation: floatUp var(--t, 24s) linear var(--w, 0s) infinite; }
+.floaties svg { width: 100%; height: 100%; fill: currentColor; }
+.floaties i:nth-child(1) { left: 6%;  --c: var(--coral);  --s: 16px; --t: 26s; --w: -2s; }
+.floaties i:nth-child(2) { left: 22%; --c: var(--yellow); --s: 14px; --t: 21s; --w: -9s; }
+.floaties i:nth-child(3) { left: 38%; --c: var(--teal);   --s: 26px; --t: 32s; --w: -15s; }
+.floaties i:nth-child(4) { left: 55%; --c: #FF9AA2;       --s: 12px; --t: 23s; --w: -5s; }
+.floaties i:nth-child(5) { left: 70%; --c: var(--lav);    --s: 15px; --t: 28s; --w: -19s; }
+.floaties i:nth-child(6) { left: 84%; --c: var(--teal);   --s: 22px; --t: 35s; --w: -26s; }
+.floaties i:nth-child(7) { left: 93%; --c: var(--coral);  --s: 13px; --t: 25s; --w: -12s; }
+.floaties i:nth-child(8) { left: 47%; --c: var(--yellow); --s: 11px; --t: 19s; --w: -3s; }
+@keyframes floatUp {
+  0% { transform: translateY(0) rotate(0); opacity: 0; }
+  10%, 85% { opacity: .28; }
+  50% { transform: translate(18px, -55vh) rotate(20deg); }
+  100% { transform: translate(-6px, -112vh) rotate(-10deg); opacity: 0; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
