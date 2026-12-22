@@ -11,7 +11,7 @@
   <title>Little Kicks</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/maskable-192.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -59,11 +59,11 @@
           </div>
           <div class="count-wrap">
             <span id="todayCount" class="count">0</span>
-            <div class="muted">movements today · tap baby when you feel one</div>
+            <span class="muted">movements today</span>
           </div>
         </div>
 
-        <div id="typeChips" class="chips" role="group" aria-label="Movement type"></div>
+        <div id="typeChips" class="type-pad" role="group" aria-label="Log a movement"></div>
 
         <div id="sessionCard" class="card session-card"></div>
 
@@ -127,11 +127,11 @@
             <h2 id="calTitle"></h2>
             <button id="calNext" class="icon-btn" aria-label="Next month">›</button>
           </div>
-          <div class="cal-dow"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+          <div class="cal-dow"><span class="wk-head">Wk</span><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
           <div id="calGrid" class="cal-grid"></div>
           <div class="cal-legend muted">
             <span>Less</span><i style="--i:.2"></i><i style="--i:.45"></i><i style="--i:.7"></i><i style="--i:1"></i><span>More</span>
-            <span class="wk-hint"><b>W</b> = new pregnancy week</span>
+            <span class="wk-hint"><i class="wk-dot"></i>Week starts</span>
           </div>
         </div>
         <div id="dayDetail" class="card"></div>
@@ -184,7 +184,14 @@
 
         <div class="card" id="installCard">
           <h2>Install on your phone</h2>
-          <p class="muted">On Android Chrome open the ⋮ menu and choose <b>Add to Home screen</b> / <b>Install app</b> to pin Little Kicks with its own icon.</p>
+          <div class="install-os" data-os="android">
+            <b>🤖 Android · Chrome</b>
+            <p class="muted">Tap the <b>⋮</b> menu → <b>Install app</b> (or <b>Add to Home screen</b>) → <b>Install</b>.</p>
+          </div>
+          <div class="install-os" data-os="ios">
+            <b>🍎 iPhone / iPad · Safari</b>
+            <p class="muted">Tap <b>Share</b> (square with ↑) → scroll down → <b>Add to Home Screen</b> → <b>Add</b>.</p>
+          </div>
           <button id="installBtn" class="btn" type="button" hidden>📲 Install app</button>
         </div>
 

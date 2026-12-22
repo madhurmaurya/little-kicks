@@ -139,7 +139,10 @@
   /* ---------- UI primitives ---------- */
   const chipsHTML = () => TYPES.map(t =>
     `<button type="button" class="chip" data-v="${t.id}" style="--c:${t.color}"><span>${t.icon}</span>${t.label}</button>`).join('');
-  const setChips = (el, v) => $$('.chip', el).forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  const setChips = (el, v) => $$('[data-v]', el).forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  const typeBtn = t => `<button type="button" class="tbtn" data-v="${t.id}" style="--c:${t.color}" aria-label="Log ${t.label}"><span class="ti">${t.icon}</span><span class="tl">${t.label}</span></button>`;
+  const typePadHTML = () =>
+    `<div class="type-big">${TYPES.slice(0, 2).map(typeBtn).join('')}</div><div class="type-small">${TYPES.slice(2).map(typeBtn).join('')}</div>`;
 
   function syncSeg(seg) {
     const on = $('button.on', seg), ind = $('.seg-ind', seg);
@@ -157,6 +160,7 @@
   function toast(msg, actions = []) {
     const t = $('#toast');
     toastActions = actions;
+    t.classList.toggle('has-actions', actions.length > 0);
     t.innerHTML = `<span>${esc(msg)}</span>` + actions.map((a, i) => `<button type="button" data-i="${i}">${esc(a.label)}</button>`).join('');
     t.classList.add('show');
     clearTimeout(toastTimer);
@@ -235,10 +239,11 @@
   }
 
   /* ---------- actions ---------- */
-  function logKick() {
+  function logKick(type) {
     const now = Date.now();
     if (now - lastTap < 250) return;
     lastTap = now;
+    if (type) state.ui.type = type;
     const s = activeSession();
     const k = { id: uid(), t: now, type: state.ui.type, note: '' };
     if (s) k.sessionId = s.id;
@@ -332,17 +337,19 @@
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const left = Math.round((p.due - today) / DAY);
     el.innerHTML = `
-      <div class="week-top">
-        <div>
-          <div class="week-num">Week <b>${p.week}</b> <span>+ ${p.day}d</span></div>
-          <div class="muted">${ordinal(tri)} trimester · ${left > 0 ? `${left} days to go` : left === 0 ? 'Due today! 🎀' : `${-left} days past due`}</div>
-        </div>
+      <div class="week-row">
         ${size ? `<div class="fruit" title="${size[2]}">${size[1]}</div>` : ''}
-      </div>
-      <div class="progress"><span style="--p:${Math.min(100, (p.days / 280) * 100).toFixed(1)}%"></span></div>
-      <div class="week-foot">
-        <span>${size ? `Baby is about the size of a <b>${size[2]}</b>` : 'Tiny and growing every day ✨'}</span>
-        <span class="muted">Due ${fmtDate(p.due, { month: 'short', day: 'numeric' })}</span>
+        <div class="week-info">
+          <div class="week-top">
+            <div class="week-num">Week <b>${p.week}</b> + ${p.day}d</div>
+            <span class="muted">${ordinal(tri)} trimester</span>
+          </div>
+          <div class="progress"><span style="--p:${Math.min(100, (p.days / 280) * 100).toFixed(1)}%"></span></div>
+          <div class="week-foot">
+            <span>${size ? `Size of a <b>${size[2]}</b>` : 'Growing every day ✨'}</span>
+            <span class="muted">${left > 0 ? `${left} days to go` : left === 0 ? 'Due today! 🎀' : `${-left} days past due`}</span>
+          </div>
+        </div>
       </div>`;
   }
 
@@ -354,7 +361,7 @@
         el.dataset.mode = 'idle';
         el.classList.remove('active');
         el.innerHTML = `<div class="sess-idle"><div><h2 id="sessTitle"></h2><p class="muted" id="sessDesc"></p></div>
-          <button class="btn" type="button" data-act="start">▶ Start</button></div>`;
+          <button class="btn small" type="button" data-act="start">▶ Start</button></div>`;
       }
       const goal = state.settings.goal;
       const last = state.sessions.filter(x => x.end).at(-1);
@@ -405,6 +412,7 @@
     if (shownCount !== null && shownCount !== list.length) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
     c.textContent = shownCount = list.length;
     setChips($('#typeChips'), state.ui.type);
+    $('#kickBtn').setAttribute('aria-label', `Log another ${TYPE[state.ui.type].label}`);
     const ul = $('#todayList');
     ul.classList.toggle('stagger', !!stagger);
     ul.innerHTML = kickListHTML(list.slice().reverse(), 'No movements yet today — tap baby when you feel one 💛');
@@ -425,7 +433,7 @@
   const niceMax = v => [2, 4, 6, 8, 10, 12, 16, 20, 30, 40, 50, 60, 80, 100].find(s => s >= v) || Math.ceil(v / 50) * 50;
 
   function hourChartSVG(key, byDay) {
-    const W = 340, H = 180, pl = 24, pr = 6, pt = 10, pb = 22, cw = (W - pl - pr) / 24, ch = H - pt - pb;
+    const W = 340, H = 150, pl = 24, pr = 6, pt = 10, pb = 22, cw = (W - pl - pr) / 24, ch = H - pt - pb;
     const byType = Object.fromEntries(TYPES.map(t => [t.id, Array(24).fill(0)]));
     const totals = Array(24).fill(0), avg = Array(24).fill(0);
     for (const k of byDay.get(key) || []) { const h = new Date(k.t).getHours(); byType[k.type][h]++; totals[h]++; }
@@ -475,7 +483,7 @@
   }
 
   function dailySVG(key, byDay) {
-    const W = 340, H = 150, pl = 4, pr = 4, pt = 16, pb = 20, n = 14, cw = (W - pl - pr) / n, ch = H - pt - pb;
+    const W = 340, H = 120, pl = 4, pr = 4, pt = 16, pb = 20, n = 14, cw = (W - pl - pr) / n, ch = H - pt - pb;
     const today = todayKey();
     const plus7 = addDays(key, 7);
     const end = plus7 > today ? today : plus7;
@@ -550,13 +558,23 @@
     $('#calNext').disabled = y > now.getFullYear() || (y === now.getFullYear() && m >= now.getMonth());
     let max = 1;
     for (let d = 1; d <= daysIn; d++) max = Math.max(max, (byDay.get(dayKey(new Date(y, m, d))) || []).length);
-    let html = '<span class="cal-cell pad"></span>'.repeat(startDow);
+    const cells = Array(startDow).fill('<span class="cal-cell pad"></span>');
+    const rowWeek = [];
     for (let d = 1; d <= daysIn; d++) {
       const date = new Date(y, m, d), k = dayKey(date), n = (byDay.get(k) || []).length, p = pregnancyAt(date);
       const i = n ? 0.2 + 0.8 * (n / max) : 0;
       const cls = ['cal-cell', k === today && 'today', k === selDay && 'sel', i > 0.55 && 'hot'].filter(Boolean).join(' ');
-      html += `<button type="button" class="${cls}" data-day="${k}" style="--i:${i.toFixed(2)};--d:${(startDow + d) * 12}ms" ${k > today ? 'disabled' : ''} aria-label="${fmtDate(date, { month: 'long', day: 'numeric' })}: ${n} movements">
-        ${p && p.day === 0 ? `<i class="wk">W${p.week}</i>` : ''}<span class="dn">${d}</span>${n ? `<span class="cnt">${n}👣</span>` : ''}</button>`;
+      const newWeek = p && p.day === 0;
+      const row = Math.floor((startDow + d - 1) / 7);
+      if (newWeek) rowWeek[row] = { w: p.week, start: true };
+      else if (p && !rowWeek[row]) rowWeek[row] = { w: p.week };
+      cells.push(`<button type="button" class="${cls}" data-day="${k}" style="--i:${i.toFixed(2)};--d:${(startDow + d) * 12}ms" ${k > today ? 'disabled' : ''} aria-label="${fmtDate(date, { month: 'long', day: 'numeric' })}: ${n} movements${newWeek ? `, start of week ${p.week}` : ''}">
+        <span class="dn">${d}${newWeek ? '<i class="wk"></i>' : ''}</span><span class="cnt">${n || ''}</span></button>`);
+    }
+    let html = '';
+    for (let r = 0; r * 7 < cells.length; r++) {
+      const wk = rowWeek[r];
+      html += `<span class="cal-wk${wk && wk.start ? ' start' : ''}">${wk ? `<b>W${wk.w}</b>` : ''}</span>` + cells.slice(r * 7, r * 7 + 7).join('');
     }
     const grid = $('#calGrid');
     grid.innerHTML = html;
@@ -678,11 +696,18 @@
 
   /* ---------- events ---------- */
   function bind() {
-    $('#kickBtn').addEventListener('click', logKick);
+    $('#kickBtn').addEventListener('click', () => logKick());
 
     $('#typeChips').addEventListener('click', e => {
-      const b = e.target.closest('.chip'); if (!b) return;
-      state.ui.type = b.dataset.v; save(); setChips($('#typeChips'), state.ui.type);
+      const b = e.target.closest('.tbtn'); if (!b) return;
+      const r = b.getBoundingClientRect(), rip = document.createElement('span');
+      rip.className = 'tap-ripple';
+      rip.style.left = (e.clientX ? e.clientX - r.left : r.width / 2) + 'px';
+      rip.style.top = (e.clientY ? e.clientY - r.top : r.height / 2) + 'px';
+      b.appendChild(rip);
+      setTimeout(() => rip.remove(), 650);
+      b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
+      logKick(b.dataset.v);
     });
     $('#sessionCard').addEventListener('click', e => {
       const a = e.target.closest('[data-act]'); if (!a) return;
@@ -803,12 +828,16 @@
   }
 
   /* ---------- init ---------- */
-  $('#typeChips').innerHTML = chipsHTML();
+  $('#typeChips').innerHTML = typePadHTML();
   $('#fType').innerHTML = chipsHTML();
   applyTheme();
   bind();
   showView('home');
-  if (window.matchMedia('(display-mode: standalone)').matches) $('#installCard').hidden = true;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const os = isIOS ? 'ios' : /Android/i.test(navigator.userAgent) ? 'android' : '';
+  $$('.install-os').forEach(el => el.classList.toggle('hl', el.dataset.os === os));
+  if (isIOS) $('.install-os[data-os="ios"]').after($('.install-os[data-os="android"]'));
+  if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('#installCard').hidden = true;
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
