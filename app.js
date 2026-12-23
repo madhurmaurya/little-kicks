@@ -66,7 +66,7 @@
   /* ---------- state ---------- */
   const defaults = () => ({
     kicks: [], sessions: [],
-    settings: { lmp: '', goal: 10, theme: 'auto', vibrate: true },
+    settings: { lmp: '', goal: 10, theme: 'auto', vibrate: true, sound: true },
     ui: { type: 'lightkick' },
   });
 
@@ -91,6 +91,7 @@
       goal: clampGoal(st.goal),
       theme: ['auto', 'light', 'dark'].includes(st.theme) ? st.theme : 'auto',
       vibrate: st.vibrate !== false,
+      sound: st.sound !== false,
     };
     if (raw.ui) d.ui.type = migrateType(raw.ui.type, raw.ui.strength);
     return d;
@@ -183,10 +184,49 @@
     }).join('');
   }
 
+  /* ---------- sounds (synthesized, no audio files) ---------- */
+  let actx = null;
+  function audio() {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      actx = new AC();
+    }
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+  function tone(ctx, { f, f2 = f, t = 0, d = 0.15, type = 'sine', v = 0.2 }) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), s = ctx.currentTime + t;
+    o.type = type;
+    o.frequency.setValueAtTime(f, s);
+    o.frequency.exponentialRampToValueAtTime(f2, s + d);
+    g.gain.setValueAtTime(0.0001, s);
+    g.gain.exponentialRampToValueAtTime(v, s + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, s + d);
+    o.connect(g).connect(ctx.destination);
+    o.start(s);
+    o.stop(s + d + 0.02);
+  }
+  const SOUNDS = {
+    lightkick: [{ f: 520, f2: 880, d: 0.14 }],
+    strongkick: [{ f: 170, f2: 90, d: 0.2, type: 'triangle', v: 0.35 }, { f: 660, f2: 990, t: 0.05, d: 0.16 }],
+    jab: [{ f: 900, f2: 600, d: 0.07, type: 'triangle' }, { f: 1200, f2: 800, t: 0.06, d: 0.07, type: 'triangle' }],
+    roll: [{ f: 400, f2: 720, d: 0.25 }, { f: 720, f2: 480, t: 0.2, d: 0.22 }],
+    flutter: [0, 1, 2, 3].map(i => ({ f: 1000 + i * 120, f2: 1100 + i * 120, t: i * 0.05, d: 0.06, v: 0.12 })),
+    hiccup: [0, 1, 2].map(i => ({ f: 700, f2: 1000, t: i * 0.14, d: 0.08, v: 0.18 })),
+    chime: [523, 659, 784, 1047].map((f, i) => ({ f, t: i * 0.12, d: 0.4, v: 0.16 })),
+  };
+  function playSound(name) {
+    if (!state.settings.sound) return;
+    const ctx = audio();
+    if (ctx) (SOUNDS[name] || SOUNDS.lightkick).forEach(n => tone(ctx, n));
+  }
+
   /* ---------- effects ---------- */
   function kickFx() {
     const btn = $('#kickBtn'), wrap = $('#kickWrap');
     btn.classList.remove('boop', ...TYPES.map(t => 'r-' + t.id)); void btn.offsetWidth; btn.classList.add('boop', 'r-' + state.ui.type);
+    playSound(state.ui.type);
     if (state.settings.vibrate && navigator.vibrate) navigator.vibrate(state.ui.type === 'strongkick' ? [35, 40, 35] : 25);
     if (reduceMotion.matches) return;
     const ripple = document.createElement('span');
@@ -290,6 +330,7 @@
     renderHome(false);
     if (s.count >= s.goal) {
       confetti();
+      setTimeout(() => playSound('chime'), 250);
       if (state.settings.vibrate && navigator.vibrate) navigator.vibrate([60, 60, 60, 60, 120]);
       toast(`🎉 ${s.count} movements in ${fmtDur(s.end - s.start)}!`);
     } else {
@@ -614,6 +655,7 @@
     $('#lmpInput').max = todayKey();
     $('#goalInput').value = st.goal;
     $('#vibrateToggle').checked = st.vibrate;
+    $('#soundToggle').checked = st.sound;
     setSeg($('#themeSeg'), st.theme);
     $('#lmpInfo').textContent = p
       ? `Week ${p.week} + ${p.day}d · Due ${fmtDate(p.due, { month: 'long', day: 'numeric', year: 'numeric' })}`
@@ -803,6 +845,10 @@
     $('#vibrateToggle').addEventListener('change', e => {
       state.settings.vibrate = e.target.checked; save();
       if (e.target.checked && navigator.vibrate) navigator.vibrate(30);
+    });
+    $('#soundToggle').addEventListener('change', e => {
+      state.settings.sound = e.target.checked; save();
+      if (e.target.checked) playSound('lightkick');
     });
     $('#exportBtn').addEventListener('click', exportData);
     $('#importBtn').addEventListener('click', () => $('#importFile').click());
